@@ -99,9 +99,12 @@ test('an odd Host header never becomes the address in the instructions', async (
   assert.ok(!text.includes('evil.com'));
 });
 
-test('the storyteller bridge is served as written', async (t) => {
+test('the storyteller bridge is served as written, and so is the shortcut\'s picture', async (t) => {
   const { cfg } = tempServer(t);
-  const { get } = await startShare(t, cfg);
+  const { base, get } = await startShare(t, cfg);
+  const icon = await fetch(`${base}/icon.png`);
+  assert.equal(icon.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await icon.arrayBuffer()), fs.readFileSync(path.join(import.meta.dirname, '..', 'mac', 'icon.png')));
   assert.equal((await get('/storyteller.cjs')).text, fs.readFileSync(path.join(import.meta.dirname, '..', 'mac', 'storyteller.cjs'), 'utf8'));
 });
 

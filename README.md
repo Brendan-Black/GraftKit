@@ -75,6 +75,8 @@ on. A Mac that synced before the shortcut existed gets it by running the line ab
   the new address into the shortcut. If neither works, run the line above with the new address.
 - Every sync refreshes it in place, even if it was renamed, and puts it back if it was deleted. A file of the same name
   that isn't GraftKit's is left alone, and the shortcut is called `Update Minecraft Mods (GraftKit)` instead.
+- Its picture is `mac/icon.png`, served as `/icon.png` and drawn by `node mac/icon.ts`. The sync has macOS attach it to the
+  file, and hides `.command` from the name. If that fails, the sync says so and the shortcut works without it.
 - macOS may ask once whether Terminal may use the Desktop folder. If that's refused, the sync says so and carries on.
   A file made on the Mac isn't quarantined, so Gatekeeper has nothing to ask about.
 

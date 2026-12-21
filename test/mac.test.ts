@@ -164,6 +164,8 @@ async function pretendMac(t: TestContext) {
   // <version> <name>: runs the same upsert() under Node.
   tool('osascript', [
     'if [ "$1" = "-e" ]; then echo "$2" >> "$HOME/state/osascript.log"; [ -e "$HOME/state/stuck" ] || rm -f "$HOME/state/launcher"; exit 0; fi',
+    // osascript -l JavaScript -e <script> <picture> <file>: macOS setting the shortcut's picture.
+    `if [ "$3" = "-e" ]; then [ -e "$HOME/state/no-icon" ] && { echo "execution error: no" >&2; exit 1; }; cmp -s "$5" ${JSON.stringify(path.join(import.meta.dirname, '..', 'mac', 'icon.png'))} && [ -x "$6" ] && basename "$6" >> "$HOME/state/icon.log"; exit; fi`,
     `exec node -e 'const fs=require("fs");const {upsert}=require(${JSON.stringify(path.join(import.meta.dirname, '..', 'mac', 'profile.cjs'))});const [,f,a,v,n]=process.argv.slice(1);fs.writeFileSync(f, upsert(fs.existsSync(f)?fs.readFileSync(f,"utf8"):"", a, v, n, new Date().toISOString()))' -- "$3" "$4" "$5" "$6" "$7"`,
   ].join('\n'));
   const mc = path.join(home, 'Library', 'Application Support', 'minecraft');
@@ -531,6 +533,30 @@ test('the desktop shortcut never replaces somebody else\'s file, and a Desktop i
     assert.ok(!fs.existsSync(path.join(home, 'graft', 'shortcut.part')));
   }
   assert.deepEqual(fs.readdirSync(desk), [SHORTCUT]);
+});
+
+test('the desktop shortcut gets its picture when it is written or the picture changes, and does without if macOS refuses', { skip: needsTools }, async (t) => {
+  const { home, run, log, state } = await pretendMac(t);
+  fs.mkdirSync(path.join(home, 'Desktop'));
+  const file = path.join(home, 'Desktop', SHORTCUT), kept = path.join(home, 'graft', 'shortcut-icon.png');
+  fs.writeFileSync(path.join(state, 'no-icon'), '');
+  const refused = await run();
+  assert.equal(refused.code, 0, refused.out);
+  assert.match(refused.out, /it works, but its picture could not be set \(.*execution error: no\)[^]*Next time, just double-click/);
+  assert.ok(fs.existsSync(file) && !fs.existsSync(kept));
+
+  fs.rmSync(path.join(state, 'no-icon'));
+  assert.doesNotMatch((await run()).out, /picture/);
+  assert.equal(log('icon.log'), `${SHORTCUT}\n`, 'tried again by the next sync');
+  await run();
+  assert.equal(log('icon.log'), `${SHORTCUT}\n`, 'left alone when nothing changed');
+  fs.appendFileSync(file, '# older\n');
+  await run();
+  assert.equal(log('icon.log'), `${SHORTCUT}\n`.repeat(2), 'a rewritten file has lost its picture');
+  fs.writeFileSync(kept, 'an older picture');
+  await run();
+  assert.equal(log('icon.log'), `${SHORTCUT}\n`.repeat(3), 'a new picture');
+  assert.deepEqual(fs.readdirSync(path.join(home, 'graft')).filter((f) => f.endsWith('.part')), []);
 });
 
 test('the desktop shortcut finds a PC whose address changed by its name, and explains one that\'s off or broken', { skip: needsTools }, async (t) => {

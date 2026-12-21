@@ -191,6 +191,7 @@ export function createShare(cfg: Config, onEvent: (e: ShareEvent) => void): http
     const base = arrivalBase(req);
     if (route === '/') { event('instructions'); send(200, instructions(base || `http://<this pc>:${cfg.sharePort}`, m)); return; }
     if (route === '/sync' || route === '/debug') { event(route.slice(1)); send(200, script(`${route.slice(1)}.sh`, base)); return; }
+    if (route === '/icon.png') { send(200, fs.readFileSync(fileFor('icon.png')), 'image/png'); return; }
     // Served as profile.js: osascript runs it as JavaScript for Automation. On disk it's .cjs so Node's tests can load it.
     if (route === '/profile.js') { send(200, fs.readFileSync(fileFor('profile.cjs')), 'application/javascript'); return; }
     if (route === '/manifest.txt') { send(200, manifestText(m)); return; }

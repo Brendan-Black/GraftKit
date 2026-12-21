@@ -11,7 +11,7 @@
   `win/start-server.ps1`, and a launch that fails says why. If the server can't start, its window stays open showing the
   problem instead of closing at once.
 - **A desktop shortcut on the Mac.** The sync leaves "Update Minecraft Mods" on the desktop; double-clicking it syncs
-  again, without the Terminal line. It finds the PC by name if its address has changed.
+  again, without the Terminal line. It has its own picture (`mac/icon.png`, drawn by `mac/icon.ts`). It finds the PC by name if its address has changed.
 - `house --facing` with no direction, or `--facing random`, faces the way the player looks instead of failing.
 
 ## 0.1.0

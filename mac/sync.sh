@@ -86,7 +86,7 @@ done
 # PC's name. It's a convenience, so nothing in this section fails the sync.
 SHORTCUT_NAME="Update Minecraft Mods"
 SHORTCUT_MARK="# GraftKit desktop shortcut. Every sync rewrites this file." # its second line, which is how it's recognised
-SHORTCUT_NOTE=""
+SHORTCUT_NOTE="" SHORTCUT_FILE="" SHORTCUT_WRITTEN=0
 shortcut_text() { # both values are checked against patterns without quotes in them, so they're safe in single quotes
   local by_name="" port="${BASE#http://$HOST}" # ":8765", or nothing
   [ -n "$PC_NAME" ] && by_name="http://$PC_NAME.local$port"
@@ -145,13 +145,33 @@ make_shortcut() { # prints nothing; leaves what to tell the person in SHORTCUT_N
     [ -n "$target" ] || { SHORTCUT_NOTE="other files there already have its name"; return 1; }
   fi
   if ! out="$( { shortcut_text > "$part" && chmod 755 "$part"; } 2>&1)"; then rm -f "$part"; SHORTCUT_NOTE="$out"; return 1; fi
-  if [ -x "$target" ] && cmp -s "$part" "$target"; then rm -f "$part"; return 0; fi
+  if [ -x "$target" ] && cmp -s "$part" "$target"; then rm -f "$part"; SHORTCUT_FILE="$target"; return 0; fi
   if ! out="$(mv -f "$part" "$target" 2>&1)"; then rm -f "$part"; SHORTCUT_NOTE="$out"; return 1; fi
+  SHORTCUT_FILE="$target" SHORTCUT_WRITTEN=1
   [ "$new" = 0 ] || SHORTCUT_NOTE="Next time, just double-click \"$(basename "$target" .command)\" on the desktop to update."
+}
+# The shortcut's picture, which macOS keeps with the file, and hiding ".command" from its name. A file that was just
+# written has neither, so they're set then, and when the picture itself has changed. The copy in ~/graft is the picture
+# that was last set, so one that couldn't be set is tried again by the next sync.
+dress_shortcut() { # prints what went wrong
+  local icon="$GRAFT_DIR/shortcut-icon.png" part="$GRAFT_DIR/shortcut-icon.part"
+  curl -fsS --max-time 20 -o "$part" "$BASE/icon.png" 2>&1 || { rm -f "$part"; return 1; }
+  if [ "$SHORTCUT_WRITTEN" = 0 ] && cmp -s "$part" "$icon"; then rm -f "$part"; return 0; fi
+  rm -f "$icon"
+  osascript -l JavaScript -e 'ObjC.import("AppKit");
+    function run(argv) {
+      const image = $.NSImage.alloc.initWithContentsOfFile(argv[0]);
+      if (image.isNil()) throw new Error("the picture could not be read");
+      if (!$.NSWorkspace.sharedWorkspace.setIconForFileOptions(image, argv[1], 0)) throw new Error("macOS would not set it");
+      $.NSFileManager.defaultManager.setAttributesOfItemAtPathError($({ NSFileExtensionHidden: true }), argv[1], null);
+    }' "$part" "$1" 2>&1 >/dev/null < /dev/null || { rm -f "$part"; return 1; } # /dev/null: it mustn't read this script
+  mv -f "$part" "$icon" 2>&1
 }
 [ -e "$HOME/Desktop/$SHORTCUT_NAME.command" ] || echo "Adding a desktop shortcut. If macOS asks whether Terminal may use the Desktop folder, choose Allow (or OK)."
 if ! make_shortcut; then
   SHORTCUT_NOTE="Desktop shortcut: not added ($SHORTCUT_NOTE). Everything else carried on. If macOS is blocking it, turn on Desktop Folder for Terminal in System Settings > Privacy & Security > Files and Folders, then run this again."
+elif ! out="$(dress_shortcut "$SHORTCUT_FILE")"; then
+  say "Desktop shortcut: it works, but its picture could not be set ($out)"
 fi
 
 # The storyteller bridge: a small server (storyteller.cjs) that runs this Mac's own Codex for the server's
