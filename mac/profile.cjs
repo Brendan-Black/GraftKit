@@ -1,9 +1,21 @@
 // Adds or repairs GraftKit's installation in the Minecraft Launcher (launcher_profiles.json), so the game starts with
-// Graft. On the Mac it runs as JavaScript for Automation:
+// Graft, and makes it the selected one so Play starts it. On the Mac it runs as JavaScript for Automation:
 //   osascript -l JavaScript profile.js <launcher_profiles.json> <graft.jar> <minecraft version> <installation name>
 // upsert() is plain JavaScript, so GraftKit's tests run it under Node too.
 var DEFAULT_ARGS = '-Xmx4G -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 ' +
   '-XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M';
+
+// The launcher selects the installation used most recently (its lastUsed), so GraftKit's gets a time later than every
+// other one: now, or just past one that is later than now (a clock that was ahead). The others are left as they are.
+function newest(profiles, now) {
+  var t = Date.parse(now);
+  if (isNaN(t)) return now;
+  for (var k in profiles) {
+    var u = Date.parse(profiles[k] && profiles[k].lastUsed);
+    if (k !== 'graftkit' && !isNaN(u) && u >= t) t = u + 1000;
+  }
+  return new Date(t).toISOString();
+}
 
 function upsert(text, agentJar, version, name, now) {
   var data;
@@ -23,7 +35,7 @@ function upsert(text, agentJar, version, name, now) {
   profile.lastVersionId = version;
   profile.icon = old.icon || 'Furnace';
   profile.created = old.created || now;
-  profile.lastUsed = old.lastUsed || now;
+  profile.lastUsed = newest(data.profiles, now);
   profile.javaArgs = ['-javaagent:' + agentJar].concat(rest).join(' ');
   data.profiles.graftkit = profile;
   return JSON.stringify(data, null, 2);

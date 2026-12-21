@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "mac/profile.cjs"]
+  "include": ["src", "test", "mac/profile.cjs", "mac/storyteller.cjs"]
 }
