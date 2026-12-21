@@ -117,10 +117,10 @@ function h(tag, props = {}, ...kids) {
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (v !== false && v !== null && v !== undefined) el.setAttribute(k, v === true ? '' : String(v));
   }
-  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  for (const kid of kids.flat(Infinity)) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
   return el;
 }
-const replaceKids = (el, ...kids) => { el.replaceChildren(...kids.flat().filter(Boolean)); };
+const replaceKids = (el, ...kids) => { el.replaceChildren(...kids.flat(Infinity).filter(Boolean)); };
 
 async function api(method, url, body) {
   const res = await fetch(url, { method, headers: { 'X-GraftKit-Token': TOKEN, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });

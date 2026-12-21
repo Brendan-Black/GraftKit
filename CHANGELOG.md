@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The dashboard shows the line to copy for each address again, instead of `[object HTMLDivElement]`.
 - **TypeScript.** GraftKit is now TypeScript, checked with TypeScript 7 (`npm run typecheck`, also run in CI). Node
   runs the `.ts` files directly, so there is still no build step and nothing to install to run it. Run it with
   `node src\cli.ts` (`graftkit.cmd` does this); it needs Node 24.2 or later.
