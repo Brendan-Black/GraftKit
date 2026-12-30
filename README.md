@@ -8,6 +8,10 @@ A mod manager for [Graft](https://github.com/Brendan-Black/Graft) mods and a too
 - **Drive the server with short actions**: build a varied house or a whole village, raise an army of pets, gear a player
   up, start a raid. One action replaces hundreds of hand-written commands.
 
+![The GraftKit dashboard: the server console, the toolkit, sharing with Macs, and the mod list](docs/dashboard.jpg)
+
+*The dashboard, with sample data.*
+
 Only Graft mods (jars with `graft.mod.properties`) are published or shared, and only over the local network.
 
 ## Setting up
